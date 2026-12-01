@@ -20,7 +20,7 @@ This project includes source code for a Sub-GHz Jammer with the following requir
 
 - <b>Frequency Jamming</b>
 
-  <i>Be able to jam the frequencies 315 MHz, 433 MHz, 868 MHz and 915 MHz.</i>
+  <i>Be able to jam four preset frequencies or select a custom frequency between 300 MHz and 928 MHz.</i>
 
 - <b>WiFi Access Point</b>
 
@@ -102,13 +102,13 @@ Flashing the ESP32:
 ## Operation
 
 1. Switch on the device.
-2. Default frequency is 433 MHz.
+2. Default frequency is 433.92 MHz.
 3. Press push button to activate jammer (the RGB LED will start blinking to indicate device is in active jamming mode).
 4. To access Web UI connect to WiFi access point "**㋡**" with the password "**p5yb3rn4ut**".
 5. Open a browser at the URL **http://192.168.4.1**.
-6. Choose one of the four target frequency presets.
+6. Choose one of the four target frequency presets or enter a custom frequency between 300 MHz and 928 MHz.
    
-   *Note: The RGB LED will change colour (Red=315 MHz, Green=433 MHz, Blue=868 MHz, Purple=915 MHz).*
+   *Note: The RGB LED will change colour (Red=315 MHz, Green=433.92 MHz, Blue=868 MHz, Purple=915 MHz, White=Custom).*
 
    *Note: Be sure to switch out the antenna with one that is suitable for the chosen frequency.*
 

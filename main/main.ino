@@ -56,77 +56,88 @@ const char* htmlPage = R"rawliteral(
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SubGHz Terminal</title>
 <style>
-  body{background:#000;color:#0f0;font-family:'Courier New',monospace;padding:20px;text-align:center;margin:0}
-  .box{border:2px solid #0f0;padding:20px;max-width:400px;margin:0 auto;box-shadow:0 0 15px rgba(0,255,0,0.2)}
-  .on{color:#f00;text-shadow:0 0 8px #f00;animation:b 1s infinite}
-  .off{color:#0f0}
-  @keyframes b{50%{opacity:0.5}}
-  select,button{background:#000;color:#0f0;border:1px solid #0f0;padding:12px;font-family:monospace;font-size:1.1em;width:100%;margin:10px 0;cursor:pointer;text-transform:uppercase}
-  button:hover{background:#0f0;color:#000}
-  .log{text-align:left;font-size:0.85em;margin-top:20px;border-top:1px dashed #0f0;padding-top:10px;height:100px;overflow-y:auto;color:#0a0}
+body{background:#000;color:#0f0;font-family:'Courier New',monospace;padding:10px;text-align:center;margin:0}
+.box{border:2px solid #0f0;padding:15px;max-width:400px;margin:0 auto;box-shadow:0 0 15px rgba(0,255,0,0.2)}
+.on{color:#f00;text-shadow:0 0 8px #f00;animation:b 1s infinite}
+.off{color:#0f0}
+@keyframes b{50%{opacity:0.5}}
+input,select,button{background:#000;color:#0f0;border:1px solid #0f0;padding:10px;font-family:monospace;font-size:1em;width:100%;margin:5px 0;box-sizing:border-box}
+button{cursor:pointer;text-transform:uppercase}
+button:hover{background:#0f0;color:#000}
+.preset-btns{display:flex;gap:5px;margin:5px 0}
+.preset-btns button{flex:1;margin:0;padding:8px;font-size:0.9em}
+.log{text-align:left;font-size:0.85em;margin-top:15px;border-top:1px dashed #0f0;padding-top:10px;height:100px;overflow-y:auto;color:#0a0}
 </style></head><body>
 <div class="box">
-  <h1>SubGHz Jammer v1.0</h1>
-  <h2 id="st" class="off">STANDBY</h2>
-  <label>TARGET FREQUENCY:</label>
-  <select id="fq" onchange="cf()">
-    <option value="315.00">315 MHz</option>
-    <option value="433.92" selected>433 MHz</option>
-    <option value="868.00">868 MHz</option>
-    <option value="915.00">915 MHz</option>
-  </select>
-  <button id="btn" onclick="tj()">[ ACTIVATE ]</button>
-  <button id="stlBtn" onclick="ts()">[ STEALTH: OFF ]</button>
-  <div class="log" id="log">> System initialized...<br>> Waiting for input...<br></div>
+<h1>SubGHz Jammer v1.0</h1>
+<h2 id="st" class="off">STANDBY</h2>
+<label>TARGET FREQUENCY (MHz):</label>
+<input type="number" id="fq" value="433.92" step="0.01" min="300" max="928">
+<div class="preset-btns">
+  <button onclick="setFreq(315.00)">315</button>
+  <button onclick="setFreq(433.92)">433</button>
+  <button onclick="setFreq(868.00)">868</button>
+  <button onclick="setFreq(915.00)">915</button>
+</div>
+<button id="btn" onclick="tj()">[ ACTIVATE ]</button>
+<button id="stlBtn" onclick="ts()">[ STEALTH: OFF ]</button>
+<div class="log" id="log">> System initialized...<br>> Waiting for input...<br></div>
 </div>
 <script>
-  let lastKnownJammingState = null;
+let lastKnownJammingState = null;
+let isTyping = false;
+const fqInput = document.getElementById('fq');
 
-  function us(){
-    fetch('/status').then(r=>r.json()).then(d=>{
-      let currentJammingState = d.j;
-      
-      // Update UI elements
-      document.getElementById('st').innerText = currentJammingState ? 'ACTIVE' : 'STANDBY';
-      document.getElementById('st').className = currentJammingState ? 'on' : 'off';
-      document.getElementById('btn').innerText = currentJammingState ? '[ DEACTIVATE ]' : '[ ACTIVATE ]';
-      document.getElementById('fq').value = d.f;
-      document.getElementById('stlBtn').innerText = d.s ? '[ STEALTH: ON ]' : '[ STEALTH: OFF ]';
-      
-      // Detect state change (works for BOTH physical button and web UI)
-      if (lastKnownJammingState !== null && lastKnownJammingState !== currentJammingState) {
-        let msg = currentJammingState ? '> Jamming initiated.<br>' : '> Jamming terminated.<br>';
-        document.getElementById('log').innerHTML += msg;
-        document.getElementById('log').scrollTop = 9999;
-      }
-      
-      lastKnownJammingState = currentJammingState;
-    })
-  }
+// Prevent background updates from overwriting while user is typing
+fqInput.addEventListener('focus', () => { isTyping = true; });
+fqInput.addEventListener('blur', () => { isTyping = false; cf(); });
 
-  function tj(){
-    fetch('/toggle',{method:'POST'}).then(()=>{us();})
-  }
-  
-  function cf(){
-    let f=document.getElementById('fq').value;
-    fetch('/frequency?freq='+f).then(()=>{
-      us();
-      document.getElementById('log').innerHTML+='> Frequency set to '+f+' MHz<br>';
-      document.getElementById('log').scrollTop=9999;
-    })
-  }
-  
-  function ts(){
-    fetch('/stealth',{method:'POST'}).then(()=>{
-      us();
-      document.getElementById('log').innerHTML+='> Stealth mode toggled.<br>';
-      document.getElementById('log').scrollTop=9999;
-    })
-  }
-  
-  setInterval(us,1000);
-  us();
+function us(){
+  fetch('/status').then(r=>r.json()).then(d=>{
+    let currentJammingState = d.j;
+    document.getElementById('st').innerText = currentJammingState ? 'ACTIVE' : 'STANDBY';
+    document.getElementById('st').className = currentJammingState ? 'on' : 'off';
+    document.getElementById('btn').innerText = currentJammingState ? '[ DEACTIVATE ]' : '[ ACTIVATE ]';
+    
+    // ONLY update the input value if the user is NOT currently typing in it
+    if (!isTyping) {
+      fqInput.value = d.f;
+    }
+    
+    document.getElementById('stlBtn').innerText = d.s ? '[ STEALTH: ON ]' : '[ STEALTH: OFF ]';
+    if (lastKnownJammingState !== null && lastKnownJammingState !== currentJammingState) {
+      let msg = currentJammingState ? '> Jamming initiated.<br>' : '> Jamming terminated.<br>';
+      document.getElementById('log').innerHTML += msg;
+      document.getElementById('log').scrollTop = 9999;
+    }
+    lastKnownJammingState = currentJammingState;
+  })
+}
+function tj(){
+  fetch('/toggle',{method:'POST'}).then(()=>{us();})
+}
+function cf(){
+  let f = fqInput.value;
+  if(f === '') return; // Prevent sending empty requests if box is cleared
+  fetch('/frequency?freq='+f).then(()=>{
+    us();
+    document.getElementById('log').innerHTML += '> Frequency set to '+f+' MHz<br>';
+    document.getElementById('log').scrollTop = 9999;
+  })
+}
+function setFreq(val) {
+  fqInput.value = val;
+  cf();
+}
+function ts(){
+  fetch('/stealth',{method:'POST'}).then(()=>{
+    us();
+    document.getElementById('log').innerHTML += '> Stealth mode toggled.<br>';
+    document.getElementById('log').scrollTop = 9999;
+  })
+}
+setInterval(us, 1000);
+us();
 </script></body></html>
 )rawliteral";
 
@@ -223,19 +234,19 @@ void handleToggle() {
 void handleFrequency() {
   if (server.hasArg("freq")) {
     float newFreq = server.arg("freq").toFloat();
-    if ((newFreq >= 314.9 && newFreq <= 315.1) ||
-        (newFreq >= 433.8 && newFreq <= 434.0) ||
-        (newFreq >= 867.9 && newFreq <= 868.1) ||
-        (newFreq >= 914.9 && newFreq <= 915.1)) {
+    
+    // Allow any frequency within the CC1101 operational range
+    if (newFreq >= 300.0 && newFreq <= 928.0) {
       currentFrequency = newFreq;
       Serial.print("[WEB] Frequency changed to: ");
       Serial.println(currentFrequency);
+      
       if (isJamming) {
         stopJamming();
         delay(10);
         startJamming();
       }
-      updateLED(); // Update LED immediately to reflect new frequency color
+      updateLED(); 
       server.send(200, "text/plain", "OK");
       return;
     }
@@ -281,15 +292,17 @@ void updateLED() {
   }
 
   int r = 0, g = 0, b = 0;
-  
+
   if (currentFrequency >= 314.9 && currentFrequency <= 315.1) {
-    r = 1;       // Red
+    r = 1; // Red
   } else if (currentFrequency >= 433.8 && currentFrequency <= 434.0) {
-    g = 1;       // Green
+    g = 1; // Green
   } else if (currentFrequency >= 867.9 && currentFrequency <= 868.1) {
-    b = 1;       // Blue
+    b = 1; // Blue
   } else if (currentFrequency >= 914.9 && currentFrequency <= 915.1) {
     r = 1; b = 1; // Purple (Red + Blue)
+  } else {
+    r = 1; g = 1; b = 1; // White for custom/manual frequencies
   }
 
   if (isJamming) {

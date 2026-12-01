@@ -75,7 +75,7 @@ button:hover{background:#0f0;color:#000}
 <input type="number" id="fq" value="433.92" step="0.01" min="300" max="928">
 <div class="preset-btns">
   <button onclick="setFreq(315.00)">315</button>
-  <button onclick="setFreq(433.92)">433</button>
+  <button onclick="setFreq(433.92)">433.92</button>
   <button onclick="setFreq(868.00)">868</button>
   <button onclick="setFreq(915.00)">915</button>
 </div>
